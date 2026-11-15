@@ -1,0 +1,26 @@
+
+# Data processing
+numpy==2.4.6
+pandas==3.1.1
+pymupdf==2.1
+tqdm==4.70.1
+
+# Information retrieval
+rank-bm25==0.2.2
+sentence-transformers==6.3.0
+
+# Deep learning
+transformers==5.23.0
+datasets==5.2.0
+accelerate==1.15.0
+scikit-learn==1.9.1
+
+# Evaluation and visualization
+matplotlib==3.11.2
+
+# Application
+gradio==6.32.0
+python-dotenv==1.2.4
+
+# Synthetic training data generation (optional)
+google-genai==3.3.0

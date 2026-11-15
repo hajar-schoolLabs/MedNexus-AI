@@ -1,0 +1,21 @@
+
+services:
+  mednexus:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: mednexus_ai
+
+    working_dir: /app
+
+    volumes:
+      - .:/app
+
+    ports:
+      - "7860:7860"
+
+    environment:
+      - PYTHONUNBUFFERED=1
+
+    restart: unless-stopped
