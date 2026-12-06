@@ -5,7 +5,7 @@ Générés par `src/data_processing.py` à partir des PDF français listés dans
 | Fichier | Contenu | Passages | Usage |
 |---|---|---|---|
 | `passages.jsonl` | Corpus complet nettoyé | 2193 | Recherche (BM25, embeddings/FAISS) |
-| `passages_v0.jsonl` | SOPK/SMOP + Diabète de type 2 seulement | environ 700 | Première version (v0) du pipeline |
+| `passages_v0.jsonl` | SOPK/SMOP + Diabète de type 2 seulement | 701 | Première version (v0) du pipeline |
 | `passages_balanced.jsonl` | 100 passages par sujet, 30 maximum par document | 500 | Entraînement du reranker et jeu de test |
 
 ## Champs (un passage JSON par ligne)
