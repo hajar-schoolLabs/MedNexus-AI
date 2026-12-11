@@ -24,3 +24,6 @@ python-dotenv==1.2.4
 
 # Synthetic training data generation (optional)
 google-genai==3.3.0
+
+# Tests (run with: python -m pytest)
+pytest==9.2.0
