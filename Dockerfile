@@ -20,4 +20,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 EXPOSE 7860
 
 # Keep the container running for development
-CMD ["sleep", "infinity"]
+# CMD ["sleep", "infinity"]
+# Changed: start the Gradio app so the container serves the demo on port 7860 (task C-M2)
+CMD ["python", "-m", "app.app"]
