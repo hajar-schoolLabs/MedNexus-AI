@@ -2,6 +2,7 @@
 import csv
 import html
 import os
+from urllib.parse import quote
 
 import gradio as gr
 
@@ -31,60 +32,130 @@ EXAMPLES = ["Quels sont les symptômes de la tuberculose ?",
             "Comment prévenir la grippe saisonnière ?",
             "Quelle valeur de tension artérielle définit l'hypertension ?"]
 
+ICONS = {
+    "medical": '<path d="M12 3.5 19 6v5.3c0 4.6-2.9 7.7-7 9.2-4.1-1.5-7-4.6-7-9.2V6l7-2.5Z"/><path d="M12 8v7m-3.5-3.5h7"/>',
+    "search": '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/>',
+    "compare": '<path d="M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4"/>',
+    "chart": '<path d="M4 19.5h16M6.5 16v-4m5 4V6m5 10V9"/>',
+    "info": '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/>',
+    "shield": '<path d="M12 3.5 19 6v5.3c0 4.6-2.9 7.7-7 9.2-4.1-1.5-7-4.6-7-9.2V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/>',
+    "spark": '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
+}
+
+
+def icon(name):
+    return ('<span class="mn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" '
+            'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
+            f'stroke-linejoin="round">{ICONS[name]}</svg></span>')
+
+
+def section_heading(name, title, description):
+    return (f'<div class="mn-view-heading">{icon(name)}<div><h2>{html.escape(title)}</h2>'
+            f'<p>{html.escape(description)}</p></div></div>')
+
+
 CSS = """
-.mn-header {padding: 22px 26px; border-radius: 14px; color: #fff; margin-bottom: 12px;
-            background: linear-gradient(135deg, #0f766e 0%, #2563eb 100%);}
-.mn-header h1 {margin: 0; font-size: 1.9rem; color: #fff;}
-.mn-header p {margin: 6px 0 0; opacity: .92;}
-.mn-warning {padding: 12px 16px; border-radius: 10px; border: 1px solid #f59e0b;
-             background: rgba(245, 158, 11, .13); margin-bottom: 14px; font-size: .93rem;}
-.mn-summary {font-size: .88rem; opacity: .75; margin: 8px 0 2px;}
-.mn-note {padding: 12px 16px; border-radius: 10px; border: 1px dashed rgba(127,127,127,.6);
-          margin: 12px 0;}
-.mn-card {border: 1px solid rgba(127,127,127,.35); border-radius: 12px; padding: 16px 18px;
-          margin: 12px 0; background: rgba(127,127,127,.07);}
-.mn-top {display: flex; justify-content: space-between; align-items: center; gap: 10px;
-         flex-wrap: wrap; margin-bottom: 8px;}
-.mn-rank {font-weight: 700; font-size: 1.15rem;}
-.mn-chip {display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: .78rem;
-          background: rgba(37, 99, 235, .18); border: 1px solid rgba(37, 99, 235, .45);}
-.mn-score {font-size: .88rem; margin-bottom: 10px;}
-.mn-bar {height: 8px; border-radius: 999px; background: rgba(127,127,127,.3);
-         margin-top: 4px; overflow: hidden;}
-.mn-fill {height: 100%; border-radius: 999px;
-          background: linear-gradient(90deg, #14b8a6, #2563eb);}
-.mn-text {line-height: 1.6; margin: 8px 0;}
-.mn-card details {margin: 6px 0;}
-.mn-card summary {cursor: pointer; color: #2563eb; font-size: .9rem;}
-.mn-meta {font-size: .82rem; opacity: .75; margin-top: 10px;}
-.mn-cols {display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px;}
-@media (max-width: 900px) {.mn-cols {grid-template-columns: 1fr;}}
-.mn-col h3 {margin: 0 0 4px; font-size: 1.05rem;}
-.mn-col .mn-sub {font-size: .8rem; opacity: .7; margin-bottom: 4px;}
-.mn-mini {border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: 10px 12px;
-          margin: 8px 0; background: rgba(127,127,127,.07); font-size: .9rem;}
-.mn-mini .mn-text {margin: 6px 0; line-height: 1.5;}
-.mn-moved {display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 999px;
-           background: rgba(20, 184, 166, .2); border: 1px solid rgba(20, 184, 166, .5);}
-.mn-table {border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: .92rem;}
-.mn-table th, .mn-table td {padding: 7px 12px; text-align: left;
-                            border-bottom: 1px solid rgba(127,127,127,.3);}
-.mn-table th {background: rgba(127,127,127,.15);}
-.mn-section h3 {margin: 18px 0 4px;}
-.mn-footer {text-align: center; font-size: .8rem; opacity: .6; margin-top: 18px;}
+:root {--ink:#17323c; --muted:#657d84; --line:#dce8e5; --main:#14766d; --soft:#e8f4f1;}
+body, .gradio-container {background:#f3f7f6 !important; color:var(--ink) !important;}
+.gradio-container {max-width:1180px !important; margin:0 auto !important;}
+#mn-app {gap:0;}
+#mn-app .html-container {padding:0 !important;}
+#mn-app .mn-icon {display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center;
+  color:var(--main);}
+#mn-app .mn-icon svg {width:22px; height:22px;}
+#mn-app .mn-icon svg, #mn-app .mn-icon svg * {color:inherit !important; stroke:currentColor !important;}
+#mn-app .mn-hero {display:flex; align-items:center; gap:22px; padding:34px 38px; margin-bottom:22px;
+  border-radius:20px; background:linear-gradient(115deg,#153d46,#1a5d5c);}
+#mn-app .mn-hero * {color:#f4fbfa !important;}
+#mn-app .mn-hero h1 {margin:0; font-size:2.2rem;}
+#mn-app .mn-hero p {margin:8px 0 0;}
+#mn-app .mn-brand-icon .mn-icon {width:62px; height:62px; border-radius:16px; background:#ffffff1a;}
+#mn-app .mn-brand-icon svg {width:34px; height:34px;}
+#mn-app .mn-warning {display:flex; gap:12px; padding:14px 18px; border:1px solid #efd8a7;
+  border-radius:13px; background:#fff7e8; color:#654d20;}
+#mn-app .mn-warning * {color:#654d20 !important;}
+
+/* tabs: automatic height so they never overlap the warning */
+#mn-app .tab-wrapper, #mn-app .tab-container {height:auto !important; overflow:visible;}
+#mn-app .tab-wrapper {margin:20px 0 22px; padding-bottom:12px !important;
+  border-bottom:1px solid var(--line);}
+#mn-app .tab-container::after, #mn-app .tab-container button::after {display:none !important;}
+#mn-app button[role="tab"] {min-height:43px; padding:10px 17px; border:1px solid transparent !important;
+  border-radius:11px !important; color:var(--muted) !important; font-weight:600;}
+#mn-app button[role="tab"][aria-selected="true"] {background:#fff !important;
+  border-color:var(--line) !important; color:var(--main) !important;}
+#mn-app button[role="tab"]::before {content:""; display:inline-block; width:17px; height:17px;
+  margin-right:8px; vertical-align:-3px; background:currentColor; mask-size:contain;}
+#mn-app .tabitem {padding:0 !important; gap:14px;}
+
+/* form controls */
+#mn-app .form {background:transparent !important; border:0 !important; box-shadow:none !important;
+  gap:14px !important;}
+#mn-app .block {border-color:var(--line) !important; border-radius:13px !important;}
+#mn-app .form > .block {border:1px solid var(--line) !important; background:#fff !important;}
+#mn-app textarea, #mn-app input[type="text"] {background:#fff !important; color:var(--ink) !important;}
+#mn-app input[type="checkbox"]:checked {background-color:var(--main) !important;
+  border-color:var(--main) !important;}
+#mn-app button.primary {min-height:45px; border:0 !important; border-radius:11px !important;
+  background:var(--main) !important; color:#fff !important;}
+
+/* headings, results, tables */
+#mn-app .mn-view-heading {display:flex; gap:14px; margin:4px 0 8px;}
+#mn-app .mn-view-heading > .mn-icon {width:46px; height:46px; border-radius:14px; background:var(--soft);}
+#mn-app .mn-view-heading h2 {margin:0; font-size:1.38rem;}
+#mn-app .mn-view-heading p, #mn-app .mn-sub, #mn-app .mn-meta, #mn-app .mn-score
+  {margin:5px 0; color:var(--muted); font-size:.83rem;}
+#mn-app .mn-card, #mn-app .mn-col, #mn-app .mn-mini, #mn-app .mn-note {padding:16px 18px;
+  margin:10px 0; border:1px solid var(--line); border-radius:14px; background:#fff;}
+#mn-app .mn-result-summary {display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 10px;}
+#mn-app .mn-stat, #mn-app .mn-chip, #mn-app .mn-moved {display:inline-block; padding:4px 11px;
+  border-radius:99px; background:var(--soft); font-size:.8rem;}
+#mn-app .mn-top {display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;}
+#mn-app .mn-rank {color:var(--main); font-weight:700;}
+#mn-app .mn-score b {float:right; color:var(--ink);}
+#mn-app .mn-bar {height:6px; margin-top:8px; border-radius:99px; background:#e8efed; overflow:hidden;}
+#mn-app .mn-fill {height:100%; background:var(--main);}
+#mn-app .mn-text {line-height:1.65;}
+#mn-app summary {cursor:pointer; color:var(--main);}
+#mn-app .mn-cols {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px;}
+#mn-app .mn-col h3 {margin:0;}
+#mn-app .mn-col-heading {display:flex; gap:11px;}
+#mn-app .mn-table-wrap {overflow-x:auto; margin:10px 0 20px;}
+#mn-app .mn-table {width:100%; border-collapse:collapse; background:#fff;}
+#mn-app .mn-table th, #mn-app .mn-table td {padding:10px 14px; text-align:left;
+  border-bottom:1px solid var(--line); white-space:nowrap;}
+#mn-app .mn-footer {margin-top:30px; padding-top:20px; border-top:1px solid var(--line);
+  color:var(--muted); text-align:center; font-size:.8rem;}
+footer {display:none !important;}
+@media (max-width:760px) {
+  #mn-app .mn-cols {grid-template-columns:1fr;}
+  #mn-app .mn-hero {padding:24px 20px; align-items:flex-start;}
+  #mn-app .tab-container {overflow-x:auto;}
+}
 """
 
-HEADER = """
-<style>""" + CSS + """</style>
-<div class="mn-header">
-  <h1>🩺 MedNexus-AI</h1>
-  <p>Posez une question de santé en français : le système retrouve les passages des fiches
-     OMS et du ministère de la Santé qui y répondent.</p>
-</div>
-<div class="mn-warning">
-  ⚠️ <b>This system does not replace medical advice.</b>
-  Ce système ne remplace pas un avis médical : exercice académique sur des fiches
-  de santé publique (OMS, ministère de la Santé).
+# one small icon in front of each tab, built from ICONS
+for position, name in enumerate(["search", "compare", "chart", "info"], 1):
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+           f'stroke="black" stroke-width="2">{ICONS[name]}</svg>')
+    CSS += (f'#mn-app button[role="tab"]:nth-child({position})::before '
+            f'{{mask-image:url("data:image/svg+xml,{quote(svg)}");}}\n')
+
+HEADER = f"""
+<header class="mn-hero">
+  <div class="mn-brand-icon">{icon("medical")}</div>
+  <div>
+    <div>Recherche d'information en santé</div>
+    <h1>MedNexus-AI</h1>
+    <p>Posez une question en français et retrouvez les passages pertinents des fiches
+       de l'OMS et du ministère de la Santé.</p>
+  </div>
+</header>
+<div class="mn-warning" role="note">
+  {icon("shield")}
+  <div><strong>Information importante</strong><br>
+  Outil pédagogique de recherche documentaire : il ne remplace pas un avis médical
+  ni une consultation avec un professionnel de santé.</div>
 </div>
 """
 
@@ -151,11 +222,12 @@ def card(i, p, rank, method, score, label):
                 f"<p class='mn-text'>{html.escape(text)}</p></details>")
     return (
         f'<div class="mn-card">'
-        f'<div class="mn-top"><span class="mn-rank">#{i}</span><span class="mn-chip">{topic}</span></div>'
-        f'<div class="mn-score">{html.escape(label)} : <b>{score:.3f}</b>'
+        f'<div class="mn-top"><span class="mn-rank">Passage {i}</span>'
+        f'<span class="mn-chip">{topic}</span></div>'
+        f'<div class="mn-score">{html.escape(label)}<b>{score:.3f}</b>'
         f'<div class="mn-bar"><div class="mn-fill" style="width:{pct:.1f}%"></div></div></div>'
         f'<p class="mn-text">{shorten(text, SNIPPET_CHARS)}</p>{more}'
-        f'<div class="mn-meta">Source : {source_link(p)} · trouvé par {html.escape(str(method))} au rang {rank}</div>'
+        f'<div class="mn-meta">Source : {source_link(p)} · {html.escape(str(method))}, rang {rank}</div>'
         f'</div>'
     )
 
@@ -165,7 +237,7 @@ def mini_card(i, p, detail):
     return (
         f'<div class="mn-mini"><div class="mn-top"><span class="mn-rank">#{i}</span>'
         f'<span class="mn-chip">{topic}</span></div>'
-        f'<div class="mn-meta" style="margin:0">{detail}</div>'
+        f'<div class="mn-meta">{detail}</div>'
         f'<p class="mn-text">{shorten(p["text"], MINI_CHARS)}</p>'
         f'<div class="mn-meta">Source : {source_link(p)}</div></div>'
     )
@@ -187,8 +259,11 @@ def answer(question, topic=ALL_TOPICS, use_reranker=True, pool_size=20, shown=3)
         label, mode = "Recherche (1 / rang)", "Ordre de la recherche"
     cards = "".join(card(i, p, rank, method, s, label)
                     for i, ((p, rank, method), s) in enumerate(ranked[:int(shown)], start=1))
-    summary = (f'<div class="mn-summary">{html.escape(mode)} · {len(found)} candidats · '
-               f'thème : {html.escape(topic)}</div>')
+    summary = (
+        f'<div class="mn-result-summary"><span class="mn-stat"><strong>{len(found)}</strong> passages</span>'
+        f'<span class="mn-stat">{html.escape(mode)}</span>'
+        f'<span class="mn-stat">Thème : <strong>{html.escape(topic)}</strong></span></div>'
+    )
     warning = "" if RERANKER is not None else note(
         "Modèle du reranker introuvable : ordre de la recherche seulement.")
     return summary + cards + warning
@@ -205,23 +280,28 @@ def compare_systems(question, topic=ALL_TOPICS, pool_size=20, shown=3):
     if not pool:
         return note("Aucun passage trouvé pour cette question dans ce thème.")
 
-    def column(title, sub, body):
-        return (f'<div class="mn-col"><h3>{html.escape(title)}</h3>'
-                f'<div class="mn-sub">{html.escape(sub)}</div>{body}</div>')
+    def column(title, sub, body, icon_name):
+        return (f'<div class="mn-col"><div class="mn-col-heading">{icon(icon_name)}'
+                f'<div><h3>{html.escape(title)}</h3>'
+                f'<div class="mn-sub">{html.escape(sub)}</div></div></div>{body}</div>')
 
     bm = lists[0][1]
-    bm_col = column("BM25", "recherche par mots-clés",
-                    "".join(mini_card(i, p, f"rang {i}") for i, p in enumerate(bm[:shown], 1)))
+    bm_col = column("BM25", "Recherche par mots-clés",
+                    "".join(mini_card(i, p, f"rang {i}") for i, p in enumerate(bm[:shown], 1)),
+                    "search")
     if len(lists) > 1:
         em = lists[1][1]
-        em_col = column("Embeddings", "recherche par le sens",
-                        "".join(mini_card(i, p, f"rang {i}") for i, p in enumerate(em[:shown], 1)))
+        em_col = column("Embeddings", "Recherche par le sens",
+                        "".join(mini_card(i, p, f"rang {i}") for i, p in enumerate(em[:shown], 1)),
+                        "spark")
     else:
         em = []
-        em_col = column("Embeddings", "recherche par le sens", note("Embeddings désactivés."))
+        em_col = column("Embeddings", "Recherche par le sens", note("Embeddings désactivés."),
+                        "spark")
 
     if RERANKER is None:
-        rr_col = column("Reranker", "DistilBERT", note("Modèle du reranker introuvable."))
+        rr_col = column("Reranker", "DistilBERT", note("Modèle du reranker introuvable."),
+                        "compare")
         verdict = ""
     else:
         ranked = rerank_pool(question, pool)
@@ -229,7 +309,8 @@ def compare_systems(question, topic=ALL_TOPICS, pool_size=20, shown=3):
         for i, ((p, start_rank, _), score) in enumerate(ranked[:shown], 1):
             moved = f'<span class="mn-moved">départ : rang {start_rank}</span>'
             body += mini_card(i, p, f"score {score:.3f} · {moved}")
-        rr_col = column("Reranker", f"relit les {len(pool)} candidats de l'union", body)
+        rr_col = column("Reranker", f"Relit les {len(pool)} candidats de l'union", body,
+                        "compare")
         top = ranked[0][0][0]["passage_id"]
         same = [name for name, lst in (("BM25", bm), ("les embeddings", em))
                 if lst and lst[0]["passage_id"] == top]
@@ -241,8 +322,9 @@ def compare_systems(question, topic=ALL_TOPICS, pool_size=20, shown=3):
             text = "Le reranker choisit un premier passage différent de BM25 et des embeddings."
         verdict = f'<div class="mn-summary"><b>{html.escape(text)}</b></div>'
 
-    return (f'<div class="mn-summary">Pool : {int(pool_size)} candidats par méthode · '
-            f'thème : {html.escape(topic)}</div>{verdict}'
+    return (f'<div class="mn-result-summary"><span class="mn-stat">Pool : '
+            f'<strong>{int(pool_size)}</strong> par méthode</span>'
+            f'<span class="mn-stat">Thème : <strong>{html.escape(topic)}</strong></span></div>{verdict}'
             f'<div class="mn-cols">{bm_col}{em_col}{rr_col}</div>')
 
 
@@ -270,7 +352,8 @@ def table_html(rows, columns, labels=None, best=()):
                 value = f"<b>{value}</b>"
             cells += f"<td>{value}</td>"
         body += f"<tr>{cells}</tr>"
-    return f'<table class="mn-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    return (f'<div class="mn-table-wrap"><table class="mn-table"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{body}</tbody></table></div>')
 
 
 def win_loss(rows):
@@ -351,7 +434,8 @@ que l'information soit exacte ou adaptée à votre situation.</p>
 <li>L'ablation porte sur 5, 10 et 20 candidats par méthode.</li>
 <li>Le système retrouve des passages, il ne rédige aucune réponse.</li>
 </ul>
-<div class="mn-warning">⚠️ <b>This system does not replace medical advice.</b> Exercice académique.</div>
+<div class="mn-warning">{icon("shield")}<div><strong>Information importante</strong><br>
+Outil pédagogique : il ne remplace pas un avis médical.</div></div>
 </div>
 """
 
@@ -359,44 +443,61 @@ que l'information soit exacte ou adaptée à votre situation.</p>
 # ---------- interface ----------
 
 with gr.Blocks(title="MedNexus-AI") as demo:
-    gr.HTML(HEADER)
-    with gr.Tabs():
-        with gr.Tab("🔎 Recherche"):
-            with gr.Row():
-                question = gr.Textbox(label="Votre question", scale=5, lines=1,
-                                      placeholder="Quels sont les symptômes de la tuberculose ?")
-                search = gr.Button("Rechercher", variant="primary", scale=1)
-            with gr.Row():
-                topic = gr.Dropdown(TOPICS, value=ALL_TOPICS, label="Thème")
-                use_reranker = gr.Checkbox(value=True, label="Utiliser le reranker DistilBERT")
-            with gr.Accordion("Réglages avancés", open=False):
-                pool_size = gr.Slider(5, 50, value=20, step=5, label="Candidats par méthode")
-                shown = gr.Slider(1, 5, value=3, step=1, label="Passages affichés")
-            output = gr.HTML()
-            inputs = [question, topic, use_reranker, pool_size, shown]
-            search.click(answer, inputs, output)
-            question.submit(answer, inputs, output)
-            gr.Examples(EXAMPLES, question)
-        with gr.Tab("⚖️ Comparer les 3 systèmes"):
-            gr.Markdown("Même question, trois systèmes : BM25 seul, embeddings seuls, et le reranker "
-                        "qui relit l'union des candidats (pool de 20 par méthode, comme dans l'évaluation).")
-            with gr.Row():
-                cmp_question = gr.Textbox(label="Votre question", scale=5, lines=1,
-                                          placeholder="Comment prévenir la grippe saisonnière ?")
-                cmp_button = gr.Button("Comparer", variant="primary", scale=1)
-            cmp_topic = gr.Dropdown(TOPICS, value=ALL_TOPICS, label="Thème")
-            cmp_output = gr.HTML()
-            cmp_inputs = [cmp_question, cmp_topic]
-            cmp_button.click(compare_systems, cmp_inputs, cmp_output)
-            cmp_question.submit(compare_systems, cmp_inputs, cmp_output)
-            gr.Examples(EXAMPLES, cmp_question)
-        with gr.Tab("📊 Résultats du projet"):
-            gr.HTML(results_html())
-            gr.Markdown(RESULTS_TEXT)
-        with gr.Tab("ℹ️ À propos"):
-            gr.HTML(about_html())
-    gr.HTML('<div class="mn-footer">MedNexus-AI · exercice académique · BM25 + embeddings + '
-            'reranker DistilBERT</div>')
+    with gr.Column(elem_id="mn-app"):
+        gr.HTML(HEADER)
+        with gr.Tabs():
+            with gr.Tab("Recherche"):
+                gr.HTML(section_heading(
+                    "search", "Recherche documentaire",
+                    "Retrouvez les passages de santé publique les plus pertinents pour votre question."
+                ))
+                with gr.Row(equal_height=True):
+                    question = gr.Textbox(label="Votre question", scale=5, lines=1,
+                                          placeholder="Quels sont les symptômes de la tuberculose ?")
+                    search = gr.Button("Rechercher", variant="primary", scale=1)
+                with gr.Row(equal_height=True):
+                    topic = gr.Dropdown(TOPICS, value=ALL_TOPICS, label="Thème")
+                    use_reranker = gr.Checkbox(value=True, label="Utiliser le reranker DistilBERT")
+                with gr.Accordion("Réglages avancés", open=False):
+                    pool_size = gr.Slider(5, 50, value=20, step=5, label="Candidats par méthode")
+                    shown = gr.Slider(1, 5, value=3, step=1, label="Passages affichés")
+                output = gr.HTML()
+                inputs = [question, topic, use_reranker, pool_size, shown]
+                search.click(answer, inputs, output)
+                question.submit(answer, inputs, output)
+                gr.Examples(EXAMPLES, question, label="Questions suggérées")
+            with gr.Tab("Comparer"):
+                gr.HTML(section_heading(
+                    "compare", "Comparer les méthodes",
+                    "Une même question, trois classements : BM25, embeddings et reranking de leur union."
+                ))
+                gr.Markdown("Le reranker relit les candidats proposés par les deux méthodes de recherche "
+                            "(pool de 20 par méthode, comme dans l'évaluation).")
+                with gr.Row(equal_height=True):
+                    cmp_question = gr.Textbox(label="Votre question", scale=5, lines=1,
+                                              placeholder="Comment prévenir la grippe saisonnière ?")
+                    cmp_button = gr.Button("Comparer", variant="primary", scale=1)
+                cmp_topic = gr.Dropdown(TOPICS, value=ALL_TOPICS, label="Thème")
+                cmp_output = gr.HTML()
+                cmp_inputs = [cmp_question, cmp_topic]
+                cmp_button.click(compare_systems, cmp_inputs, cmp_output)
+                cmp_question.submit(compare_systems, cmp_inputs, cmp_output)
+                gr.Examples(EXAMPLES, cmp_question, label="Questions suggérées")
+            with gr.Tab("Résultats"):
+                gr.HTML(section_heading(
+                    "chart", "Résultats du projet",
+                    "Mesures de performance et comparaison sur le jeu de test annoté."
+                ))
+                gr.HTML(results_html())
+                gr.Markdown(RESULTS_TEXT)
+            with gr.Tab("À propos"):
+                gr.HTML(section_heading(
+                    "info", "À propos de MedNexus-AI",
+                    "Sources, fonctionnement et limites du système."
+                ))
+                gr.HTML(about_html())
+        gr.HTML('<div class="mn-footer">MedNexus-AI · outil pédagogique de recherche documentaire · '
+                'BM25, embeddings et reranker DistilBERT</div>')
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    demo.launch(server_name="0.0.0.0", server_port=7860, css=CSS)
